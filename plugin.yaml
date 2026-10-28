@@ -1,0 +1,59 @@
+name: you-should-know
+version: 1.0.0
+manifest_version: 2
+api_version: 1
+requires_hermes: ">=0.21.5"
+description: >-
+  A side agent rereads the conversation while Hermes works on longer turns and
+  surfaces the one thing you might have missed — a silent tradeoff, an
+  unverified result, an irreversible action — as a dismissible note above the
+  prompt. Hermes adaptation of Claude Code's cc-plugin-you-should-know mod.
+author: Ace (Agent 02) for Lee P. Mannion
+license: MIT
+homepage: https://github.com/bonesnasty/you-should-know
+tags: [desktop, hooks, observations, side-agent]
+provides_hooks:
+  - pre_api_request
+  - post_llm_call
+  - on_session_end
+config_schema:
+  enabled:
+    type: bool
+    default: true
+    description: Master switch. /ysknow off toggles it too.
+  min_api_requests:
+    type: int
+    default: 2
+    description: Provider round-trips before the first side review inside a turn.
+  min_seconds_between_reviews:
+    type: float
+    default: 45.0
+    description: Cooldown between side reviews for one session.
+  max_reviews_per_turn:
+    type: int
+    default: 4
+    description: Hard cap on side reviews in a single turn.
+  min_confidence:
+    type: float
+    default: 0.55
+    description: Below this, a candidate note is dropped instead of shown.
+  max_note_age_seconds:
+    type: float
+    default: 900.0
+    description: How long an undismissed note keeps showing above the prompt.
+  max_transcript_chars:
+    type: int
+    default: 12000
+    description: Transcript budget handed to the side agent.
+  review_on_turn_end:
+    type: bool
+    default: true
+    description: Run one final review when a tool-using turn ends.
+  min_turn_end_chars:
+    type: int
+    default: 400
+    description: Skip the end-of-turn review when the reply is shorter than this.
+  platforms:
+    type: list
+    default: [desktop, cli, tui]
+    description: Surfaces that get a banner. Messaging gateways are excluded by default to avoid paying for a side-agent call on every turn.

@@ -1,0 +1,10 @@
+{
+  "name": "you-should-know",
+  "label": "You should know",
+  "description": "Side-agent notes above the prompt: the one thing you might have missed.",
+  "icon": "Sparkles",
+  "version": "1.0.0",
+  "tab": { "hidden": true },
+  "entry": "dist/index.js",
+  "api": "plugin_api.py"
+}
