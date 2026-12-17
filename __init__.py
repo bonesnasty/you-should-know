@@ -17,6 +17,7 @@ Design constraints borrowed from the original mod:
 
 from __future__ import annotations
 
+import contextvars
 import hashlib
 import re
 import threading
@@ -445,7 +446,8 @@ def _on_pre_api_request(ctx: Any, **kwargs: Any) -> None:
         store.update(lambda state: store.session_entry(state, session_id).update({"inflight": False}))
         return
     threading.Thread(
-        target=_review,
+        target=contextvars.copy_context().run,
+        args=(_review,),
         kwargs=dict(
             ctx=ctx,
             session_id=session_id,
@@ -505,7 +507,8 @@ def _on_post_llm_call(ctx: Any, **kwargs: Any) -> None:
         store.update(lambda state: store.session_entry(state, session_id).update({"inflight": False}))
         return
     threading.Thread(
-        target=_review,
+        target=contextvars.copy_context().run,
+        args=(_review,),
         kwargs=dict(
             ctx=ctx,
             session_id=session_id,
