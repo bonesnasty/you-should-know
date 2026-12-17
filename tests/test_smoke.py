@@ -232,6 +232,34 @@ class PluginSmokeTests(unittest.TestCase):
             self.plugin.store.latest_open_note(session_id="session-tg", max_age_seconds=900)
         )
 
+    def test_both_workers_preserve_calling_context(self):
+        import contextvars
+        import threading
+        from unittest.mock import patch
+
+        scope = contextvars.ContextVar("profile")
+        seen = []
+        done = threading.Event()
+
+        def review(ctx, *, phase, **kwargs):
+            seen.append((phase, scope.get(None)))
+            done.set()
+
+        ctx = FakeCtx({})
+        self.plugin.register(ctx)
+        with patch.object(self.plugin, "_review", review):
+            for phase, hook in [("midturn", "pre_api_request"), ("end", "post_llm_call")]:
+                done.clear()
+                token = scope.set(phase + "-profile")
+                try:
+                    ctx.hooks[hook](platform="desktop", session_id=phase, turn_id="t",
+                                    api_call_count=3, conversation_history=_tool_turn(),
+                                    assistant_response="Long reply. " * 50)
+                finally:
+                    scope.reset(token)
+                self.assertTrue(done.wait(3))
+        self.assertEqual(seen, [("midturn", "midturn-profile"), ("end", "end-profile")])
+
     def test_command_status_and_toggle(self):
         ctx = FakeCtx({"should_notify": False, "note": "", "confidence": 0})
         self.plugin.register(ctx)
